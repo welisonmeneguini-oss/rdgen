@@ -4,7 +4,9 @@
 Roda no checkout do RustDesk, antes do build do Flutter:
   - coloca o mascote da TianBa (flutter/assets/tianba_mascote.png) logo abaixo
     da senha, com uma frase curta de confiança;
-  - arredonda e destaca o cartão do ID e da senha.
+  - logo abaixo da senha, a escolha "Muda a cada acesso" / "Senha fixa"
+    (a senha fixa usa a janela padrão do RustDesk, com as regras de senha forte;
+    voltar para "Muda a cada acesso" apaga a senha fixa).
 
 Se a TianBa não estiver no ambiente (TIANBA_UI != '1') não faz nada.
 Se o código do RustDesk mudar e um ponto não for encontrado, avisa e segue:
@@ -57,6 +59,69 @@ MASCOT = """      if (!isOutgoingOnly)
 """
 
 
+TOGGLE = """      if (!isOutgoingOnly)
+        Consumer<ServerModel>(builder: (context, model, child) {
+          final fixed = model.verificationMethod == kUsePermanentPassword;
+          final lc = Platform.localeName;
+          String t3(String pt, String en, String es) =>
+              lc.startsWith('pt') ? pt : (lc.startsWith('es') ? es : en);
+          Widget opt(bool sel, String label, IconData ic, VoidCallback onTap) =>
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: sel ? null : onTap,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: sel ? MyTheme.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(children: [
+                      Icon(ic,
+                          size: 16,
+                          color: sel ? Colors.white : MyTheme.accent),
+                      const SizedBox(height: 2),
+                      Text(label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: sel ? Colors.white : MyTheme.accent)),
+                    ]),
+                  ),
+                ),
+              );
+          return Container(
+            margin: const EdgeInsets.only(left: 16, right: 16, top: 2, bottom: 4),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              border: Border.all(color: MyTheme.accent.withOpacity(0.35)),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(children: [
+              opt(
+                  !fixed,
+                  t3('Muda a cada acesso', 'Changes every session',
+                      'Cambia en cada acceso'),
+                  Icons.autorenew, () async {
+                await bind.mainSetPermanentPasswordWithResult(password: '');
+                await model.setVerificationMethod(kUseTemporaryPassword);
+                await bind.mainUpdateTemporaryPassword();
+              }),
+              const SizedBox(width: 3),
+              opt(fixed, t3('Senha fixa', 'Fixed password', 'Contraseña fija'),
+                  Icons.lock_outline, () {
+                setPasswordDialog(notEmptyCallback: () async {
+                  await model.setVerificationMethod(kUsePermanentPassword);
+                });
+              }),
+            ]),
+          );
+        }),
+"""
+
+
 def warn(msg):
     print("::warning::TianBa UI: " + msg)
 
@@ -83,7 +148,7 @@ def main():
         return 0
 
     shutil.copyfile(src, ASSET)
-    code = code.replace(ANCHOR, ANCHOR + MASCOT, 1)
+    code = code.replace(ANCHOR, ANCHOR + TOGGLE + MASCOT, 1)
     with open(DART, "w", encoding="utf-8") as f:
         f.write(code)
     print("TianBa UI: mascote abaixo da senha aplicado")
