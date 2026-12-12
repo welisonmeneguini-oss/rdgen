@@ -415,6 +415,11 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # a imagem nova do runner Windows não traz mais o unzip, que o flutter-action usa
+      - name: Ensure unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Install flutter
         uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
         with:
