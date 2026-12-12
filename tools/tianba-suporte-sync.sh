@@ -47,10 +47,15 @@ echo "\$(date -Is) publicado: \$NOVO -> \$ALVO" >> /var/log/tianba-suporte-sync.
 EOF
 chmod 755 /usr/local/bin/tianba-suporte-sync
 
-( crontab -l 2>/dev/null | grep -v tianba-suporte-sync; echo '*/5 * * * * /usr/local/bin/tianba-suporte-sync' ) | crontab -
+{ crontab -l 2>/dev/null || true; } | { grep -v tianba-suporte-sync || true; } > /tmp/tianba-cron
+echo '*/5 * * * * /usr/local/bin/tianba-suporte-sync' >> /tmp/tianba-cron
+crontab /tmp/tianba-cron && rm -f /tmp/tianba-cron
 
 /usr/local/bin/tianba-suporte-sync || true
 echo
 echo "PRONTO. Publicação automática ligada (confere a cada 5 minutos)."
 echo "Histórico: /var/log/tianba-suporte-sync.log"
 tail -3 /var/log/tianba-suporte-sync.log 2>/dev/null || true
+echo; echo "Agendado:"; crontab -l
+echo; echo "Link de download:"; ls -la "$(dirname "$ALVO")"
+echo; echo "Instaladores no gerador:"; ls -lt "$ORIGEM"/*/*.exe | head -5
